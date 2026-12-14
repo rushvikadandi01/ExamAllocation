@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Exam Started - Student-System Mapping{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4>Exam in Progress: Student-System Mapping</h4>
+                <div>
+                    <span class="badge {% if status.registration_open %}bg-success{% else %}bg-danger{% endif %} me-2">
+                        Registration: {% if status.registration_open %}Open{% else %}Closed{% endif %}
+                    </span>
+                    <span class="badge {% if status.exam_started %}bg-success{% else %}bg-secondary{% endif %}">
+                        Exam: {% if status.exam_started %}Started{% else %}Not Started{% endif %}
+                    </span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-4">
+                    <a href="{{ url_for('index') }}" class="btn btn-primary">Back to Dashboard</a>
+                    <button id="printMappingBtn" class="btn btn-info">Print Mapping</button>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>System Number</th>
+                                <th>Registration Number</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for system in allocations %}
+                            <tr class="{% if system.allocated %}table-success{% endif %}">
+                                <td>{{ system.system_number }}</td>
+                                <td>{{ system.student_reg_number }}</td>
+                                <td>
+                                    {% if system.allocated %}
+                                    <span class="badge bg-success">Allocated</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Not Allocated</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="mt-4">
+                    <button id="resetExamBtn" class="btn btn-danger">Reset Exam</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // Print Mapping button
+    $('#printMappingBtn').click(function() {
+        window.print();
+    });
+    
+    // Reset Exam button
+    $('#resetExamBtn').click(function() {
+        if (confirm('Are you sure you want to reset the exam? This will clear all seat allocations and reopen registration.')) {
+            $.ajax({
+                url: '{{ url_for("reset_exam") }}',
+                type: 'POST',
+                success: function(response) {
+                    if (response.success) {
+                        window.location.href = '{{ url_for("index") }}';
+                    } else {
+                        alert('Failed to reset exam: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('An error occurred. Please try again.');
+                }
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Exam Seat Allocation System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4>Exam Seat Allocation</h4>
+                <div>
+                    <span class="badge {% if status.registration_open %}bg-success{% else %}bg-danger{% endif %} me-2">
+                        Registration: {% if status.registration_open %}Open{% else %}Closed{% endif %}
+                    </span>
+                    <span class="badge {% if status.exam_started %}bg-success{% else %}bg-secondary{% endif %}">
+                        Exam: {% if status.exam_started %}Started{% else %}Not Started{% endif %}
+                    </span>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if status.exam_started %}
+                <div class="alert alert-info">
+                    Exam has started. <a href="{{ url_for('exam_started') }}" class="alert-link">View student-system mapping</a>
+                </div>
+                {% elif not status.registration_open %}
+                <div class="alert alert-warning">
+                    Registration is closed. Please start the exam or reset to allow new registrations.
+                </div>
+                {% else %}
+                <form id="allocateForm" class="mb-4">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="input-group">
+                                <input type="text" id="regNumber" class="form-control" placeholder="Enter Registration Number" required>
+                                <button type="submit" class="btn btn-primary">Allocate Seat</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="allocationMessage" class="mt-2"></div>
+                </form>
+                {% endif %}
+                
+                <div class="row mb-4">
+                    <div class="col-md-12">
+                        <div class="d-flex gap-2">
+                            {% if status.registration_open and not status.exam_started %}
+                            <button id="closeRegistrationBtn" class="btn btn-warning">Close Registration</button>
+                            {% endif %}
+                            
+                            {% if not status.exam_started %}
+                            <button id="startExamBtn" class="btn btn-success">Start Exam</button>
+                            {% endif %}
+                            
+                            <button id="resetExamBtn" class="btn btn-danger">Reset Exam</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <h5>Systems Status</h5>
+                <div class="row system-grid">
+                    {% for system in allocations %}
+                    <div class="col-md-3 mb-3">
+                        <div class="card system-card {% if system.allocated %}allocated{% endif %}">
+                            <div class="card-body text-center">
+                                <h5 class="card-title">System {{ system.system_number }}</h5>
+                                <p class="card-text">
+                                    {% if system.allocated %}
+                                    <span class="text-success">Allocated</span><br>
+                                    <small>{{ system.student_reg_number }}</small>
+                                    {% else %}
+                                    <span class="text-secondary">Available</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // Allocate seat form submission
+    $('#allocateForm').submit(function(e) {
+        e.preventDefault();
+        const regNumber = $('#regNumber').val();
+        
+        if (!regNumber) {
+            $('#allocationMessage').html('<div class="alert alert-danger">Please enter a registration number</div>');
+            return;
+        }
+        
+        $.ajax({
+            url: '{{ url_for("allocate_seat") }}',
+            type: 'POST',
+            data: {
+                reg_number: regNumber
+            },
+            success: function(response) {
+                if (response.success) {
+                    $('#allocationMessage').html('<div class="alert alert-success">' + response.message + '</div>');
+                    $('#regNumber').val('');
+                    // Reload page to update system status
+                    setTimeout(function() {
+                        location.reload();
+                    }, 1500);
+                } else {
+                    $('#allocationMessage').html('<div class="alert alert-danger">' + response.message + '</div>');
+                }
+            },
+            error: function() {
+                $('#allocationMessage').html('<div class="alert alert-danger">An error occurred. Please try again.</div>');
+            }
+        });
+    });
+    
+    // Close Registration button
+    $('#closeRegistrationBtn').click(function() {
+        if (confirm('Are you sure you want to close registration? This action cannot be undone unless you reset the exam.')) {
+            $.ajax({
+                url: '{{ url_for("close_registration") }}',
+                type: 'POST',
+                success: function(response) {
+                    if (response.success) {
+                        location.reload();
+                    } else {
+                        alert('Failed to close registration: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('An error occurred. Please try again.');
+                }
+            });
+        }
+    });
+    
+    // Start Exam button
+    $('#startExamBtn').click(function() {
+        if (confirm('Are you sure you want to start the exam? This action cannot be undone unless you reset the exam.')) {
+            $.ajax({
+                url: '{{ url_for("start_exam") }}',
+                type: 'POST',
+                success: function(response) {
+                    if (response.success) {
+                        window.location.href = '{{ url_for("exam_started") }}';
+                    } else {
+                        alert('Failed to start exam: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('An error occurred. Please try again.');
+                }
+            });
+        }
+    });
+    
+    // Reset Exam button
+    $('#resetExamBtn').click(function() {
+        if (confirm('Are you sure you want to reset the exam? This will clear all seat allocations and reopen registration.')) {
+            $.ajax({
+                url: '{{ url_for("reset_exam") }}',
+                type: 'POST',
+                success: function(response) {
+                    if (response.success) {
+                        location.reload();
+                    } else {
+                        alert('Failed to reset exam: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('An error occurred. Please try again.');
+                }
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

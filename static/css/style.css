@@ -1,0 +1,71 @@
+/* Main styling */
+body {
+    background-color: #f8f9fa;
+}
+
+/* System card styling */
+.system-card {
+    transition: all 0.3s ease;
+    height: 100%;
+}
+
+.system-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.system-card.allocated {
+    border-color: #28a745;
+}
+
+/* Print styles */
+@media print {
+    .btn, nav, .no-print {
+        display: none !important;
+    }
+    
+    .card {
+        border: none !important;
+        box-shadow: none !important;
+    }
+    
+    .card-header {
+        background-color: white !important;
+        color: black !important;
+    }
+    
+    body {
+        padding: 0;
+        margin: 0;
+    }
+    
+    .container {
+        width: 100%;
+        max-width: 100%;
+        padding: 0;
+        margin: 0;
+    }
+}
+
+/* Form styles */
+#allocateForm {
+    background-color: #f0f8ff;
+    padding: 20px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+}
+
+/* System grid layout */
+.system-grid {
+    margin-top: 20px;
+}
+
+/* Table styling */
+.table {
+    background-color: white;
+}
+
+.table-responsive {
+    border-radius: 5px;
+    overflow: hidden;
+}
